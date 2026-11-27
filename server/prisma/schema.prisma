@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  fullName  String 
+  role      String // "event creator" | "admin"
+  status    Boolean  @default(false) // korisnik je neaktivan dok se ne uloguje
+  password  String
+  events    Event[]
+  rsvps     Rsvp[]
+  createdAt DateTime @default(now())
+}
+
+model Category {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  description String
+  events      Event[]
+}
+
+model Tag {
+  id     Int        @id @default(autoincrement())
+  name   String     @unique
+  events EventTag[]
+}
+
+model Event {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String
+  createdAt   DateTime   @default(now())
+  eventDate   DateTime
+  location    String
+  views       Int        @default(0)
+  likes       Int        @default(0)   // dodaj ovo
+  dislikes    Int        @default(0)   // i ovo
+  author      User       @relation(fields: [authorId], references: [id])
+  authorId    Int
+  category    Category   @relation(fields: [categoryId], references: [id])
+  categoryId  Int
+  tags        EventTag[]
+  comments    Comment[]
+  maxCapacity Int?
+  rsvps       Rsvp[]
+  eventViews  EventView[]
+  reactions   EventReaction[]
+}
+
+model EventTag {
+  event   Event @relation(fields: [eventId], references: [id])
+  eventId Int
+  tag     Tag   @relation(fields: [tagId], references: [id])
+  tagId   Int
+
+  @@id([eventId, tagId])
+}
+
+model Comment {
+  id         Int      @id @default(autoincrement())
+  authorName String
+  text       String
+  createdAt  DateTime @default(now())
+  event      Event    @relation(fields: [eventId], references: [id])
+  eventId    Int
+  likes      Int      @default(0)
+  dislikes   Int      @default(0)
+  reactions  CommentReaction[]
+}
+
+model Rsvp {
+  id        Int      @id @default(autoincrement())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    Int
+  event     Event    @relation(fields: [eventId], references: [id])
+  eventId   Int
+  createdAt DateTime @default(now())
+
+  @@unique([userId, eventId])
+}
+
+model EventView {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  eventId   Int
+  createdAt DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id])
+
+  @@unique([eventId, userId])
+}
+
+model EventReaction {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  eventId   Int
+  type      ReactionType
+  createdAt DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id])
+
+  @@unique([userId, eventId])
+}
+
+enum ReactionType {
+  LIKE
+  DISLIKE
+}
+
+model CommentReaction {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  commentId Int
+  type      ReactionType
+  createdAt DateTime @default(now())
+
+  comment Comment @relation(fields: [commentId], references: [id])
+
+  @@unique([userId, commentId])
+}
